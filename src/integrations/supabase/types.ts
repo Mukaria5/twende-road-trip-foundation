@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -26,6 +26,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -65,6 +66,7 @@ export type Database = {
           stop_type: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -123,6 +125,7 @@ export type Database = {
           starting_location: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           best_time_to_visit?: string | null
           category?: string[]
@@ -170,6 +173,7 @@ export type Database = {
           route_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -205,6 +209,7 @@ export type Database = {
           trip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -250,6 +255,7 @@ export type Database = {
           trip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -292,6 +298,7 @@ export type Database = {
           trip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           captured_at?: string | null
@@ -337,6 +344,7 @@ export type Database = {
           trip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -382,6 +390,7 @@ export type Database = {
           trip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accuracy?: number | null
           created_at?: string
@@ -449,8 +458,9 @@ export type Database = {
           updated_at: string
           user_id: string
           vehicle_id: string | null
-          waypoints: Json
+          waypoints: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actual_distance_km?: number | null
           actual_duration_minutes?: number | null
@@ -487,7 +497,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           vehicle_id?: string | null
-          waypoints?: Json
+          waypoints?: NonNullable<Json>
         }
         Update: {
           actual_distance_km?: number | null
@@ -525,7 +535,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           vehicle_id?: string | null
-          waypoints?: Json
+          waypoints?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -559,6 +569,7 @@ export type Database = {
           user_id: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fuel_consumption_km_per_litre?: number | null
