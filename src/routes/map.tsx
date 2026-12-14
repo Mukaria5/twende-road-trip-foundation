@@ -41,6 +41,7 @@ import {
   tripSearchSchema,
 } from "@/lib/twende/trip-params";
 import { formatDistance, formatDuration } from "@/lib/twende/format";
+import { selectRoute } from "@/lib/twende/route-selection";
 import { cn } from "@/lib/utils";
 
 /** Browser-only (Leaflet): loaded lazily so SSR never imports it. */
@@ -158,6 +159,11 @@ function MapPage() {
     staleTime: 5 * 60_000,
   });
 
+  const routes = routeQuery.data && !routeQuery.data.error ? routeQuery.data.routes : [];
+  const routeSelection = selectRoute(routes, routeIndex);
+  const selectedRouteIndex = routeSelection.index;
+  const selectedRoute = routeSelection.route;
+
   // A new selection invalidates the previously chosen route option.
   const lastTripKey = useRef(tripKey);
   useEffect(() => {
@@ -262,7 +268,7 @@ function MapPage() {
         start: encodeTripPoint(start),
         dest: encodeTripPoint(destination),
         wp: encodeWaypoints(stops),
-        route: routeIndex,
+        route: selectedRouteIndex,
       },
     });
   };
@@ -273,9 +279,6 @@ function MapPage() {
     setStops([]);
     setRouteIndex(0);
   };
-
-  const routes = routeQuery.data && !routeQuery.data.error ? routeQuery.data.routes : [];
-  const selectedRoute = routes[Math.min(routeIndex, routes.length - 1)] ?? null;
 
   const { data, isLoading, isError, refetch } = useQuery(routesQuery);
   const featured = (data ?? []).slice(0, 6);
@@ -392,8 +395,8 @@ function MapPage() {
                 destination={destination}
                 stops={stops}
                 routes={routes}
-                selectedRouteIndex={routeIndex}
-                fitKey={tripKey ? `${tripKey}|${routes.length}|${routeIndex}` : ""}
+                selectedRouteIndex={selectedRouteIndex}
+                fitKey={tripKey ? `${tripKey}|${routes.length}|${selectedRouteIndex}` : ""}
               />
             </Suspense>
           </ClientOnly>
@@ -541,11 +544,11 @@ function MapPage() {
                         key={index}
                         type="button"
                         role="radio"
-                        aria-checked={index === routeIndex}
+                        aria-checked={index === selectedRouteIndex}
                         onClick={() => setRouteIndex(index)}
                         className={cn(
                           "flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors",
-                          index === routeIndex
+                          index === selectedRouteIndex
                             ? "border-primary bg-accent"
                             : "border-border hover:bg-muted",
                         )}

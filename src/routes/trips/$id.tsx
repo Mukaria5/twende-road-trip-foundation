@@ -34,6 +34,7 @@ import {
 } from "@/lib/twende/trip-queries";
 import { calculateRoute } from "@/lib/twende/route.functions";
 import { routeErrorText } from "@/lib/twende/route-messages";
+import { selectRoute } from "@/lib/twende/route-selection";
 import type { TripPoint } from "@/lib/twende/map-providers";
 import {
   encodeTripPoint,
@@ -93,6 +94,7 @@ function TripDetailPage() {
                 typeof point?.latitude === "number" && typeof point?.longitude === "number",
             )
             .map((point) => ({ latitude: point.latitude, longitude: point.longitude })),
+          alternatives: true,
         },
       }),
     enabled: Boolean(trip.data?.start_latitude != null && trip.data?.destination_latitude != null),
@@ -199,9 +201,12 @@ function TripDetailPage() {
     }));
   const plannedRoutes =
     plannedRoute.data && !plannedRoute.data.error ? plannedRoute.data.routes : [];
-  const plannedDistanceKm = plannedRoutes[0]?.distanceKm ?? record.route_distance_km ?? null;
+  const routeSelection = selectRoute(plannedRoutes, record.route_index);
+  const selectedRouteIndex = routeSelection.index;
+  const selectedPlannedRoute = routeSelection.route;
+  const plannedDistanceKm = record.route_distance_km ?? selectedPlannedRoute?.distanceKm ?? null;
   const plannedDurationMinutes =
-    plannedRoutes[0]?.durationMinutes ?? record.route_duration_minutes ?? null;
+    record.route_duration_minutes ?? selectedPlannedRoute?.durationMinutes ?? null;
   const tripCenter = startPoint && destinationPoint
     ? {
         lat: (startPoint.latitude + destinationPoint.latitude) / 2,
@@ -323,7 +328,11 @@ function TripDetailPage() {
         <section className="mt-8">
           <SectionHeader
             title="Planned route"
-            description="The route you planned before setting off."
+            description={
+              plannedRoutes.length > 1
+                ? `Selected route ${selectedRouteIndex + 1} of ${plannedRoutes.length} · the route you planned before setting off.`
+                : "The route you planned before setting off."
+            }
           />
           <div className="rounded-2xl border border-border bg-card p-4">
             <ul className="space-y-1.5 text-sm">
@@ -367,6 +376,7 @@ function TripDetailPage() {
                 start: encodeTripPoint(startPoint),
                 dest: encodeTripPoint(destinationPoint),
                 wp: encodeWaypoints(plannedStops),
+                route: selectedRouteIndex,
               }}
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
@@ -402,7 +412,8 @@ function TripDetailPage() {
                     destination={destinationPoint}
                     stops={plannedStops}
                     routes={plannedRoutes}
-                    fitKey={`trip-${record.id}-${plannedRoutes.length}`}
+                    selectedRouteIndex={selectedRouteIndex}
+                    fitKey={`trip-${record.id}-${plannedRoutes.length}-${selectedRouteIndex}`}
                   />
                 </Suspense>
               </ClientOnly>

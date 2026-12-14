@@ -24,6 +24,7 @@ import { type TripPoint } from "@/lib/twende/map-providers";
 import { profileQuery, vehiclesQuery } from "@/lib/twende/queries";
 import { calculateRoute } from "@/lib/twende/route.functions";
 import { routeErrorText } from "@/lib/twende/route-messages";
+import { selectRoute } from "@/lib/twende/route-selection";
 import {
   decodeTripPoint,
   decodeWaypoints,
@@ -93,13 +94,17 @@ function PlanCustomTripPage() {
           start: toRoutePoint(start!),
           destination: toRoutePoint(destination!),
           waypoints: stops.map(toRoutePoint),
+          alternatives: true,
         },
       }),
     enabled: hasTrip,
     staleTime: 5 * 60_000,
   });
 
-  const oneWay = routeQuery.data && !routeQuery.data.error ? routeQuery.data.routes[0] : null;
+  const routes = routeQuery.data && !routeQuery.data.error ? routeQuery.data.routes : [];
+  const routeSelection = selectRoute(routes, searchParams.route);
+  const selectedRouteIndex = routeSelection.index;
+  const oneWay = routeSelection.route;
   const oneWayKm = oneWay?.distanceKm ?? null;
   const oneWayMinutes = oneWay?.durationMinutes ?? null;
   const distance =
@@ -133,6 +138,7 @@ function PlanCustomTripPage() {
   const save = useMutation({
     mutationFn: async () => {
       if (!user || !start || !destination) throw new Error("Sign in to save this trip.");
+      if (!oneWay) throw new Error("A measured route is required before saving this trip.");
       const { data: inserted, error } = await supabase
         .from("trips")
         .insert({
@@ -165,7 +171,7 @@ function PlanCustomTripPage() {
           route_distance_km: oneWayKm,
           route_duration_minutes: oneWayMinutes,
           route_provider: "osrm",
-          route_index: searchParams.route ?? 0,
+          route_index: selectedRouteIndex,
         })
         .select("id")
         .single();
@@ -213,7 +219,7 @@ function PlanCustomTripPage() {
           start: encodeTripPoint(start!),
           dest: encodeTripPoint(destination!),
           wp: encodeWaypoints(stops),
-          route: searchParams.route,
+          route: selectedRouteIndex,
         }}
         className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
@@ -282,6 +288,12 @@ function PlanCustomTripPage() {
             <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">
               {routeErrorText(routeQuery.data.error)} Fuel estimates need the route distance, so
               they'll appear once it measures.
+            </p>
+          )}
+          {oneWay && (
+            <p className="text-xs text-muted-foreground">
+              Selected route: {selectedRouteIndex + 1}
+              {routes.length > 1 ? ` of ${routes.length}` : ""}
             </p>
           )}
           {!routeQuery.isLoading && !routeQuery.data?.error && (
@@ -425,7 +437,7 @@ function PlanCustomTripPage() {
             <button
               type="button"
               onClick={() => save.mutate()}
-              disabled={save.isPending}
+              disabled={save.isPending || !oneWay}
               className="mt-5 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {save.isPending ? "Saving…" : "Start trip"}
