@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { MAP_PROVIDER } from "./map-providers";
+import { durationMinutesFromSeconds } from "./route-math";
 
 export type RouteCalculationError =
   | "network"
@@ -100,11 +101,11 @@ export const calculateRoute = createServerFn({ method: "GET" })
       const routes: CalculatedRoute[] = [];
       for (const item of payload.routes) {
         const distanceKm = Number(item.distance);
-        const durationMinutes = Number(item.duration);
+        const durationSeconds = Number(item.duration);
         const rawCoordinates = item.geometry?.coordinates;
         if (
           !Number.isFinite(distanceKm) ||
-          !Number.isFinite(durationMinutes) ||
+          !Number.isFinite(durationSeconds) ||
           !Array.isArray(rawCoordinates) ||
           rawCoordinates.length < 2
         ) {
@@ -120,7 +121,7 @@ export const calculateRoute = createServerFn({ method: "GET" })
         if (coordinates.length < 2) continue;
         routes.push({
           distanceKm: distanceKm / 1000,
-          durationMinutes: durationMinutes / 60,
+          durationMinutes: durationMinutesFromSeconds(durationSeconds),
           coordinates,
         });
       }

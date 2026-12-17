@@ -11,8 +11,9 @@ export function formatDistance(km: number | null | undefined): string {
 
 export function formatDuration(minutes: number | null | undefined): string {
   if (minutes == null) return "—";
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
+  const roundedMinutes = Math.round(minutes);
+  const hours = Math.floor(roundedMinutes / 60);
+  const rest = roundedMinutes % 60;
   if (hours === 0) return `${rest}m`;
   if (rest === 0) return `~${hours}h`;
   return `~${hours}h ${rest}m`;
